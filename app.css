@@ -176,3 +176,118 @@ table.attendance td { padding: 10px 16px; border-top: 1px solid var(--border); w
 @media (max-width: 640px) {
   .app-tabs { overflow-x: auto; max-width: 100%; }
 }
+
+/* ======================================================================
+   "Woven" skin — linen ground, indigo warp, madder & saffron weft,
+   stitched edges, cross-stitch attendance.
+   ====================================================================== */
+:root {
+  --bg: #F3EDE4; --bg-alt: #E9E1D4; --surface: #FBF8F2; --ink: #22201C; --ink-soft: #6B655B; --border: #E0D7C8;
+  --indigo: #2B3A67; --indigo-dark: #1D2849; --indigo-light: #E2E5F0;
+  --green: #4F7A54; --green-light: #E3EDE2; --amber: #A8701A; --amber-light: #FBEBD0; --red: #C8553D; --red-light: #F8E1DA;
+  --madder: #C8553D; --saffron: #E8A33D; --sage: #7A9E7E;
+  --radius: 14px; --radius-sm: 10px;
+  --font-display: 'DM Serif Display', Georgia, serif;
+  --font-body: 'Figtree', -apple-system, "Segoe UI", sans-serif;
+  --font-mono: 'Martian Mono', ui-monospace, monospace;
+}
+body { background-color: var(--bg); background-image: repeating-linear-gradient(0deg, rgba(34,32,28,.022) 0 2px, transparent 2px 5px), repeating-linear-gradient(90deg, rgba(34,32,28,.022) 0 2px, transparent 2px 5px); }
+h1, h2, h3, h4 { font-weight: 400; letter-spacing: -0.01em; }
+.view-head h2 { font-size: 2.5rem; }
+.view-head h2::after { content: ""; display: block; width: 64px; height: 3px; margin-top: 6px; background: repeating-linear-gradient(90deg, var(--madder) 0 8px, transparent 8px 13px); }
+
+/* header: indigo cloth with a woven selvedge */
+.app-topbar { background: var(--indigo); border-bottom: 0; box-shadow: 0 6px 0 -2px var(--saffron), 0 8px 0 -2px var(--madder); }
+.app-topbar .brand { color: #fff; font-family: var(--font-display); font-weight: 400; font-size: 1.4rem; }
+.app-topbar .brand-mark { background: var(--saffron); color: var(--indigo); box-shadow: none; border-radius: 8px; font-family: var(--font-display); font-weight: 400; }
+.app-tabs { background: rgba(255,255,255,.08); border-radius: 8px; }
+.app-tab { color: #c9cfe0; border-radius: 6px; }
+.app-tab:hover { color: #fff; }
+.app-tab.active { background: var(--surface); color: var(--indigo); box-shadow: inset 0 0 0 2px var(--surface), inset 0 0 0 3px rgba(43,58,103,.35); }
+.back-link { color: #c9cfe0; }
+.back-link:hover { color: var(--saffron); }
+.app-main { padding-top: 48px; }
+
+.btn { border-radius: 8px; }
+.btn-primary { background: var(--indigo); box-shadow: inset 0 0 0 3px var(--indigo), inset 0 0 0 4px rgba(255,255,255,.3); }
+.btn-primary:hover { background: var(--indigo-dark); box-shadow: inset 0 0 0 3px var(--indigo-dark), inset 0 0 0 4px rgba(255,255,255,.3); }
+.btn-outline { background: transparent; border: 1.5px solid var(--ink); }
+.btn-outline:hover { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+.view.active { animation: weaveIn .55s cubic-bezier(.22,1,.3,1); }
+@keyframes weaveIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* stitched cards */
+.stat-card, .panel, .employee-card, .leave-card, .form-panel, .modal { position: relative; border: 0; box-shadow: 0 1px 0 var(--border), 0 22px 36px -30px rgba(34,32,28,.55); }
+.stat-card::before, .employee-card::before, .form-panel::before { content: ""; position: absolute; inset: 6px; border: 1.5px dashed rgba(34,32,28,.16); border-radius: calc(var(--radius) - 5px); pointer-events: none; }
+.stat-card { padding: 22px 24px; overflow: hidden; }
+.stat-card::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--sc, var(--indigo)); }
+.stat-strip .stat-card:nth-child(1) { --sc: var(--indigo); } .stat-strip .stat-card:nth-child(2) { --sc: var(--sage); } .stat-strip .stat-card:nth-child(3) { --sc: var(--saffron); } .stat-strip .stat-card:nth-child(4) { --sc: var(--madder); }
+.stat-card .stat-label { font-family: var(--font-mono); font-weight: 400; font-size: .62rem; letter-spacing: .1em; }
+.stat-card .stat-label .icon { color: var(--sc, var(--indigo)); }
+.stat-card .stat-value { font-family: var(--font-display); font-weight: 400; font-size: 2.6rem; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.view.active .stat-card { animation: weaveIn .6s cubic-bezier(.22,1,.3,1) both; }
+.view.active .stat-card:nth-child(2) { animation-delay: .06s; } .view.active .stat-card:nth-child(3) { animation-delay: .12s; } .view.active .stat-card:nth-child(4) { animation-delay: .18s; }
+.view.active .stat-card::after { animation: thread .9s .2s cubic-bezier(.22,1,.3,1) both; transform-origin: left; }
+@keyframes thread { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+.panel-head h3 { font-family: var(--font-display); font-size: 1.3rem; }
+.filter-pill { border-radius: 6px; background: var(--surface); }
+.filter-pill.active { background: var(--indigo); border-color: var(--indigo); }
+
+/* people cards with a coloured warp thread */
+.employee-card { overflow: hidden; }
+.employee-card .avatar { box-shadow: 0 0 0 3px var(--surface), 0 0 0 4.5px currentColor; }
+.employee-name { font-family: var(--font-display); font-size: 1.15rem; font-weight: 400; }
+.employee-card:hover { transform: translateY(-4px) rotate(-.4deg); }
+.view.active .employee-card { animation: weaveIn .5s cubic-bezier(.22,1,.3,1) both; }
+.view.active .employee-card:nth-child(2) { animation-delay: .04s; } .view.active .employee-card:nth-child(3) { animation-delay: .08s; } .view.active .employee-card:nth-child(n+4) { animation-delay: .12s; }
+.dept-pill { border-radius: 4px; }
+.status-pill { border-radius: 4px; font-family: var(--font-mono); font-weight: 400; font-size: .62rem; letter-spacing: .06em; text-transform: uppercase; }
+
+/* attendance as cross-stitch */
+table.data-table th { background: transparent; border-bottom: 2px solid var(--ink); font-family: var(--font-mono); font-weight: 400; font-size: .62rem; letter-spacing: .08em; }
+.att-pill { width: 36px; height: 36px; border-radius: 8px; font-size: 0; position: relative; background: transparent !important; border: 1.5px dashed var(--border) !important; }
+.att-pill::before, .att-pill::after { content: ""; position: absolute; left: 50%; top: 50%; }
+.att-pill.P::before, .att-pill.P::after { width: 20px; height: 3.2px; margin: -1.6px 0 0 -10px; border-radius: 2px; background: var(--sage); transform: rotate(45deg); }
+.att-pill.P::after { transform: rotate(-45deg); }
+.att-pill.A::before { width: 20px; height: 3.2px; margin: -1.6px 0 0 -10px; border-radius: 2px; background: var(--madder); }
+.att-pill.L::before { width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; border: 3px dashed var(--saffron); box-sizing: border-box; }
+.att-pill.dash::before { width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: #c9c1b3; }
+.att-pill:not(.dash):hover { border-color: var(--indigo) !important; border-style: solid !important; }
+.att-pill.pop::before, .att-pill.pop::after { animation: sew .35s cubic-bezier(.22,1,.3,1); }
+@keyframes sew { from { opacity: 0; scale: .2; } to { opacity: 1; scale: 1; } }
+.att-legend { display: flex; gap: 18px; margin: -8px 0 18px; font-size: .84rem; color: var(--ink-soft); flex-wrap: wrap; }
+.att-legend span { display: inline-flex; align-items: center; gap: 8px; }
+.att-legend .att-pill { width: 26px; height: 26px; pointer-events: none; }
+
+/* leave */
+.leave-card { transition: transform .25s; }
+.leave-card:hover { transform: translateX(3px); }
+.leave-card .emp-name { font-family: var(--font-display); font-weight: 400; font-size: 1.15rem; }
+.leave-status { border-radius: 4px; font-family: var(--font-mono); font-weight: 400; font-size: .6rem; letter-spacing: .08em; text-transform: uppercase; border: 1.5px solid currentColor; background: transparent !important; transform: rotate(4deg); }
+.leave-status.just { animation: stampIt .45s cubic-bezier(.22,1,.3,1); }
+@keyframes stampIt { from { transform: scale(2) rotate(-12deg); opacity: 0; } to { transform: rotate(4deg); opacity: 1; } }
+
+/* payroll + modal */
+.payroll-utr { font-size: .66rem; }
+.modal { border-radius: 16px; }
+.modal-head h3 { font-family: var(--font-display); font-size: 1.5rem; }
+.modal-overlay { background: rgba(29,40,73,.45); }
+.payslip-netpay { background: var(--bg); }
+.confirm-view .confirm-icon { background: var(--sage); color: #fff; animation: stampIt .5s cubic-bezier(.22,1,.3,1); }
+.field input, .field select, .field textarea { border-radius: 10px; background: #fff; border-width: 1.5px; }
+.field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--indigo); box-shadow: 0 0 0 4px rgba(43,58,103,.14); }
+.pay-method-tab.active { border-color: var(--indigo); background: var(--indigo-light); }
+
+/* toast as a woven label */
+#toast { background: var(--indigo); border-radius: 6px; box-shadow: 0 0 0 3px var(--indigo), 0 0 0 4px rgba(255,255,255,.35) inset, 0 20px 40px -16px rgba(29,40,73,.6); }
+
+@media (max-width: 640px) {
+  .app-topbar .wrap { flex-wrap: wrap; height: auto; padding-top: 10px; padding-bottom: 12px; gap: 10px; }
+  .app-tabs { order: 3; width: 100%; }
+  .stat-strip { grid-template-columns: 1fr 1fr; }
+  .stat-card .stat-value { font-size: 2rem; }
+  .view-head h2 { font-size: 2rem; }
+}
+.att-pill.U::before { width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 4px; border: 1.5px dashed var(--ink-soft); box-sizing: border-box; }

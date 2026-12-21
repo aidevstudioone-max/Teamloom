@@ -106,6 +106,21 @@ function seedEmployeesIfEmpty() {
   saveEmployees(seed);
 }
 
+// New joiners get an (unmarked) row for the current week so they can be marked and their leave applied.
+function ensureWeekRows(employees) {
+  const weekKey = getWeekStartISO(new Date());
+  const attendance = loadAttendance();
+  if (!attendance[weekKey]) return;
+  let changed = false;
+  employees.forEach((emp) => {
+    if (attendance[weekKey][emp.id]) return;
+    const days = {};
+    DAY_KEYS.forEach((dk) => { days[dk] = dk === "sat" || dk === "sun" ? "-" : "U"; });
+    attendance[weekKey][emp.id] = days;
+    changed = true;
+  });
+  if (changed) saveAttendance(attendance);
+}
 function seedAttendanceForCurrentWeekIfEmpty(employees) {
   const weekKey = getWeekStartISO(new Date());
   const attendance = loadAttendance();
@@ -195,7 +210,7 @@ function renderDirectory() {
       return `
       <div class="employee-card">
         <div class="employee-top">
-          <span class="avatar" style="background:${avatarColor(e.name)}">${initials(e.name)}</span>
+          <span class="avatar" style="background:${avatarColor(e.name)}; color:${avatarColor(e.name)}"><b style="color:#fff">${initials(e.name)}</b></span>
           <div>
             <div class="employee-name">${e.name}</div>
             <div class="employee-role">${e.role}</div>
@@ -244,11 +259,16 @@ function renderAttendanceGrid() {
   const employees = loadEmployees();
   const weekStart = getWeekStartISO(new Date());
   seedAttendanceForCurrentWeekIfEmpty(employees);
+  ensureWeekRows(employees);
   const attendance = loadAttendance();
   const week = attendance[weekStart];
 
   document.getElementById("attWeekLabel").textContent =
-    `Week of ${formatDateRange(weekStart, dayKeyToDate(weekStart, "sun"))}. Click a pill to cycle Present → Absent → Leave.`;
+    `Week of ${formatDateRange(weekStart, dayKeyToDate(weekStart, "sun"))}. Click a stitch to cycle Present → Absent → Leave.`;
+  const lbl = document.getElementById("attWeekLabel");
+  if (lbl && !document.getElementById("attLegend")) {
+    lbl.insertAdjacentHTML("afterend", '<div class="att-legend" id="attLegend"><span><i class="att-pill P"></i>Present</span><span><i class="att-pill A"></i>Absent</span><span><i class="att-pill L"></i>On leave</span><span><i class="att-pill dash"></i>Weekend / future</span></div>');
+  }
 
   const header = `<tr><th>Employee</th>${DAY_KEYS.map((dk) => `<th class="day-col">${DAY_LABELS[dk]}</th>`).join("")}</tr>`;
   const rows = employees
@@ -257,19 +277,28 @@ function renderAttendanceGrid() {
       const cells = DAY_KEYS.map((dk) => {
         const val = days[dk] || "-";
         if (val === "-") return `<td class="att-cell"><span class="att-pill dash">–</span></td>`;
-        return `<td class="att-cell"><button class="att-pill ${val}" data-emp="${emp.id}" data-day="${dk}">${val}</button></td>`;
+        const word = val === "P" ? "Present" : val === "A" ? "Absent" : val === "L" ? "On leave" : "Not marked";
+        return `<td class="att-cell"><button class="att-pill ${val}" data-emp="${emp.id}" data-day="${dk}" title="${word}" aria-label="${emp.name}, ${DAY_LABELS[dk]}: ${word}">${val}</button></td>`;
       }).join("");
       return `<tr><td><div class="emp-cell"><span class="avatar" style="background:${avatarColor(emp.name)}; width:28px; height:28px; font-size:.68rem">${initials(emp.name)}</span> ${emp.name}</div></td>${cells}</tr>`;
     })
     .join("");
 
   document.getElementById("attendanceTable").innerHTML = `<thead>${header}</thead><tbody>${rows}</tbody>`;
-  document.querySelectorAll(".att-pill:not(.dash)").forEach((btn) =>
+  if (lastStitch) {
+    const [le, ld] = lastStitch.split("|");
+    const b = document.querySelector(`#attendanceTable [data-emp="${le}"][data-day="${ld}"]`);
+    if (b) b.classList.add("pop");
+    lastStitch = null;
+  }
+  document.querySelectorAll("#attendanceTable .att-pill:not(.dash)").forEach((btn) =>
     btn.addEventListener("click", () => cycleAttendanceStatus(btn.dataset.emp, btn.dataset.day))
   );
 }
 
+let lastStitch = null;
 function cycleAttendanceStatus(employeeId, dayKey) {
+  lastStitch = employeeId + "|" + dayKey;
   const weekStart = getWeekStartISO(new Date());
   const attendance = loadAttendance();
   const current = attendance[weekStart][employeeId][dayKey];
@@ -291,6 +320,8 @@ function applyLeaveToAttendance(request) {
   const weekStart = getWeekStartISO(new Date());
   const weekEnd = dayKeyToDate(weekStart, "sun");
   if (request.endDate < weekStart || request.startDate > weekEnd) return; // outside current week
+  seedAttendanceForCurrentWeekIfEmpty(loadEmployees());
+  ensureWeekRows(loadEmployees());
   const attendance = loadAttendance();
   if (!attendance[weekStart] || !attendance[weekStart][request.employeeId]) return;
   DAY_KEYS.forEach((dk) => {
@@ -390,6 +421,17 @@ function rejectLeaveRequest(id) {
 }
 
 // ---------- Dashboard ----------
+function countAll(sel) {
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.querySelectorAll(sel + " [data-count]").forEach((el) => {
+    const to = Number(el.dataset.count) || 0;
+    const fmt = el.dataset.cur ? (v) => formatCurrency(Math.round(v)) : (v) => String(Math.round(v));
+    if (reduce) { el.textContent = fmt(to); return; }
+    let t0 = null;
+    const step = (t) => { t0 = t0 || t; const p = Math.min(1, (t - t0) / 900); el.textContent = fmt(to * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+}
 function computeDashboardStats() {
   const employees = loadEmployees();
   const weekStart = getWeekStartISO(new Date());
@@ -407,10 +449,11 @@ function computeDashboardStats() {
 function renderDashboard() {
   const stats = computeDashboardStats();
   document.getElementById("dashStats").innerHTML = `
-    <div class="stat-card"><div class="stat-label"><svg class="icon"><use href="#icon-people"/></svg> Total Employees</div><div class="stat-value">${stats.totalEmployees}</div></div>
-    <div class="stat-card"><div class="stat-label"><svg class="icon"><use href="#icon-check"/></svg> Present Today</div><div class="stat-value">${stats.presentToday}</div></div>
-    <div class="stat-card"><div class="stat-label"><svg class="icon"><use href="#icon-calendar"/></svg> On Leave Today</div><div class="stat-value">${stats.onLeaveToday}</div></div>
-    <div class="stat-card"><div class="stat-label"><svg class="icon"><use href="#icon-briefcase"/></svg> Departments</div><div class="stat-value">${stats.departmentCount}</div></div>`;
+    <div class="stat-card"><div class="stat-label"><svg class="icon"><use href="#icon-people"/></svg> Total Employees</div><div class="stat-value" data-count="${stats.totalEmployees}">${stats.totalEmployees}</div></div>
+    <div class="stat-card"><div class="stat-label"><svg class="icon"><use href="#icon-check"/></svg> Present Today</div><div class="stat-value" data-count="${stats.presentToday}">${stats.presentToday}</div></div>
+    <div class="stat-card"><div class="stat-label"><svg class="icon"><use href="#icon-calendar"/></svg> On Leave Today</div><div class="stat-value" data-count="${stats.onLeaveToday}">${stats.onLeaveToday}</div></div>
+    <div class="stat-card"><div class="stat-label"><svg class="icon"><use href="#icon-briefcase"/></svg> Departments</div><div class="stat-value" data-count="${stats.departmentCount}">${stats.departmentCount}</div></div>`;
+  countAll("#dashStats");
 
   const employees = loadEmployees();
   const pending = loadLeaveRequests().filter((r) => r.status === "pending");
@@ -490,9 +533,10 @@ function renderPayroll() {
 
   document.getElementById("payrollMonthLabel").textContent = currentMonthLabel();
   document.getElementById("payrollStats").innerHTML = `
-    <div class="stat-card"><div class="stat-label"><svg class="icon"><use href="#icon-cash"/></svg> Total Payroll</div><div class="stat-value">${formatCurrency(totalPayroll)}</div></div>
-    <div class="stat-card"><div class="stat-label"><svg class="icon"><use href="#icon-check"/></svg> Paid This Month</div><div class="stat-value">${formatCurrency(paidAmount)}</div></div>
-    <div class="stat-card"><div class="stat-label"><svg class="icon"><use href="#icon-calendar"/></svg> Pending Payouts</div><div class="stat-value">${pendingCount}</div></div>`;
+    <div class="stat-card"><div class="stat-label"><svg class="icon"><use href="#icon-cash"/></svg> Total Payroll</div><div class="stat-value" data-count="${totalPayroll}" data-cur="1">${formatCurrency(totalPayroll)}</div></div>
+    <div class="stat-card"><div class="stat-label"><svg class="icon"><use href="#icon-check"/></svg> Paid This Month</div><div class="stat-value" data-count="${paidAmount}" data-cur="1">${formatCurrency(paidAmount)}</div></div>
+    <div class="stat-card"><div class="stat-label"><svg class="icon"><use href="#icon-calendar"/></svg> Pending Payouts</div><div class="stat-value" data-count="${pendingCount}">${pendingCount}</div></div>`;
+  countAll("#payrollStats");
 
   const table = document.getElementById("payrollTable");
   table.innerHTML = `
@@ -800,9 +844,20 @@ function printPayslip(emp, rec, b, paidOnLabel) {
 }
 
 // ---------- View switching ----------
+// Typed text is shown as text, never as markup.
+document.addEventListener("submit", (e) => {
+  e.target.querySelectorAll("input[type=text], input[type=email], input:not([type]), textarea").forEach((el) => {
+    if (/[<>]/.test(el.value)) el.value = el.value.replace(/</g, "‹").replace(/>/g, "›");
+  });
+}, true);
 function switchView(name) {
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + name));
-  document.querySelectorAll(".app-tab").forEach((t) => t.classList.toggle("active", t.dataset.view === name));
+  document.querySelectorAll(".app-tab").forEach((t) => { const on = t.dataset.view === name; t.classList.toggle("active", on); if (on) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current"); });
+  if (name === "dashboard") renderDashboard();
+  if (name === "directory") renderDirectory();
+  if (name === "attendance") renderAttendanceGrid();
+  if (name === "leave") renderLeaveRequests();
+  if (name === "payroll") renderPayroll();
 }
 
 // ---------- Toast ----------

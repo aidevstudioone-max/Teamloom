@@ -283,9 +283,11 @@ table.data-table th { background: transparent; border-bottom: 2px solid var(--in
 /* toast as a woven label */
 #toast { background: var(--indigo); border-radius: 6px; box-shadow: 0 0 0 3px var(--indigo), 0 0 0 4px rgba(255,255,255,.35) inset, 0 20px 40px -16px rgba(29,40,73,.6); }
 
-@media (max-width: 640px) {
+@media (max-width: 920px) {
   .app-topbar .wrap { flex-wrap: wrap; height: auto; padding-top: 10px; padding-bottom: 12px; gap: 10px; }
-  .app-tabs { order: 3; width: 100%; }
+  .app-tabs { order: 3; width: 100%; max-width: 100%; overflow-x: auto; }
+}
+@media (max-width: 640px) {
   .stat-strip { grid-template-columns: 1fr 1fr; }
   .stat-card .stat-value { font-size: 2rem; }
   .view-head h2 { font-size: 2rem; }

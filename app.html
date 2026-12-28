@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Figtree:wght@400;500;600;700&family=Martian+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="app.css?v=20261228">
 </head>
 <body>
 
@@ -45,6 +45,7 @@
 
 <main class="app-main">
   <div class="wrap">
+    <p class="demo-note"><strong>Demo.</strong> The people, salaries and bank details are made up, and no money moves. What you add stays in this browser, so please don't enter real staff details.</p>
 
     <section id="view-dashboard" class="view active">
       <div class="view-head">
@@ -81,6 +82,7 @@
               </select>
             </div>
             <div class="field"><label for="empEmail">Email</label><input type="email" id="empEmail" required></div>
+            <div class="field"><label for="empSalary">Monthly salary before deductions (₹)</label><input type="number" id="empSalary" min="1" step="1" required></div>
           </div>
           <div class="form-actions">
             <button type="button" class="btn btn-outline btn-sm" id="cancelAddForm">Cancel</button>
@@ -146,6 +148,6 @@
   </div>
 </div>
 
-<script src="app.js"></script>
+<script src="app.js?v=20261228"></script>
 </body>
 </html>
